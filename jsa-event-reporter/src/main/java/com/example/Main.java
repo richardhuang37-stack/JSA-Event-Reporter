@@ -2,7 +2,15 @@ package com.example;
 
 import java.time.LocalDateTime;
 
+/**
+ * Runs a sample JSA event workflow and prints its summary.
+ */
 public class Main {
+    /**
+     * Creates sample board members, an event, and its tasks, then reports the event.
+     *
+     * @param args command-line arguments (not used)
+     */
     public static void main(String[] args) {
         EventReporter reporter = new EventReporter();
 
