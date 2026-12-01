@@ -1,0 +1,65 @@
+package com.example;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import org.junit.Test;
+
+public class EventTest {
+    @Test
+    public void storesDetailsAndManagesTasks() {
+        LocalDateTime dateTime = LocalDateTime.of(2026, 12, 15, 18, 30);
+        Event event = new Event("Welcome Social", dateTime, "Student Union");
+        EBoardMember member = new EBoardMember("Alex Johnson", "President", "alex@example.com");
+        Task task = new Task("Reserve venue", member, dateTime.minusDays(2));
+
+        assertEquals("Welcome Social", event.getName());
+        assertEquals(dateTime, event.getDateTime());
+        assertEquals("Student Union", event.getLocation());
+
+        event.addTask(task);
+        List<Task> taskSnapshot = event.getTasks();
+        assertEquals(1, taskSnapshot.size());
+        assertEquals(task, taskSnapshot.get(0));
+        assertThrows(UnsupportedOperationException.class, () -> taskSnapshot.add(task));
+
+        event.removeTask(task);
+        event.removeTask(task);
+        assertEquals(0, event.getTasks().size());
+    }
+
+    @Test
+    public void managesAttendanceWithoutDuplicates() {
+        Event event = new Event("Welcome Social", LocalDateTime.of(2026, 12, 15, 18, 30), "Student Union");
+        EBoardMember member = new EBoardMember("Alex Johnson", "President", "alex@example.com");
+        List<EBoardMember> initialSnapshot = event.getAttendingMembers();
+
+        event.confirmAttendance(member);
+        event.confirmAttendance(member);
+        assertEquals(1, event.getAttendingMembers().size());
+        assertEquals(0, initialSnapshot.size());
+        assertThrows(UnsupportedOperationException.class, () -> initialSnapshot.add(member));
+
+        event.removeAttendance(member);
+        event.removeAttendance(member);
+        assertEquals(0, event.getAttendingMembers().size());
+    }
+
+    @Test
+    public void rejectsNullValues() {
+        LocalDateTime dateTime = LocalDateTime.of(2026, 12, 15, 18, 30);
+        Event event = new Event("Welcome Social", dateTime, "Student Union");
+        EBoardMember member = new EBoardMember("Alex Johnson", "President", "alex@example.com");
+        Task task = new Task("Reserve venue", member, dateTime);
+
+        assertThrows(NullPointerException.class, () -> new Event(null, dateTime, "Student Union"));
+        assertThrows(NullPointerException.class, () -> new Event("Welcome Social", null, "Student Union"));
+        assertThrows(NullPointerException.class, () -> new Event("Welcome Social", dateTime, null));
+        assertThrows(NullPointerException.class, () -> event.addTask(null));
+        assertThrows(NullPointerException.class, () -> event.removeTask(null));
+        assertThrows(NullPointerException.class, () -> event.confirmAttendance(null));
+        assertThrows(NullPointerException.class, () -> event.removeAttendance(null));
+    }
+}
