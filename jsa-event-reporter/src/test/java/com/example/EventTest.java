@@ -9,6 +9,46 @@ import org.junit.Test;
 
 public class EventTest {
     @Test
+    public void calculatesPercentageForPartiallyCompletedTasks() {
+        Event event = createEvent();
+        event.addTask(createTask("Reserve venue"));
+        Task prepareAgenda = createTask("Prepare agenda");
+        event.addTask(prepareAgenda);
+        prepareAgenda.markComplete();
+
+        assertEquals(50.0, event.getTaskCompletionPercentage(), 0.0);
+    }
+
+    @Test
+    public void calculatesOneHundredPercentWhenAllTasksAreComplete() {
+        Event event = createEvent();
+        Task reserveVenue = createTask("Reserve venue");
+        Task prepareAgenda = createTask("Prepare agenda");
+        event.addTask(reserveVenue);
+        event.addTask(prepareAgenda);
+        reserveVenue.markComplete();
+        prepareAgenda.markComplete();
+
+        assertEquals(100.0, event.getTaskCompletionPercentage(), 0.0);
+    }
+
+    @Test
+    public void calculatesZeroPercentWhenNoTasksAreComplete() {
+        Event event = createEvent();
+        event.addTask(createTask("Reserve venue"));
+        event.addTask(createTask("Prepare agenda"));
+
+        assertEquals(0.0, event.getTaskCompletionPercentage(), 0.0);
+    }
+
+    @Test
+    public void calculatesZeroPercentWhenEventHasNoTasks() {
+        Event event = createEvent();
+
+        assertEquals(0.0, event.getTaskCompletionPercentage(), 0.0);
+    }
+
+    @Test
     public void storesDetailsAndManagesTasks() {
         LocalDateTime dateTime = LocalDateTime.of(2026, 12, 15, 18, 30);
         Event event = new Event("Welcome Social", dateTime, "Student Union");
@@ -61,5 +101,14 @@ public class EventTest {
         assertThrows(NullPointerException.class, () -> event.removeTask(null));
         assertThrows(NullPointerException.class, () -> event.confirmAttendance(null));
         assertThrows(NullPointerException.class, () -> event.removeAttendance(null));
+    }
+
+    private Event createEvent() {
+        return new Event("Welcome Social", LocalDateTime.of(2026, 12, 15, 18, 30), "Student Union");
+    }
+
+    private Task createTask(String description) {
+        EBoardMember member = new EBoardMember("Alex Johnson", "President", "alex@example.com");
+        return new Task(description, member, LocalDateTime.of(2026, 12, 13, 18, 30));
     }
 }
