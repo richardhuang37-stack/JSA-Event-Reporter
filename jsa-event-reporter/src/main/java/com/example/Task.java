@@ -23,6 +23,15 @@ public class Task {
         return completed;
     }
 
+    /**
+     * Returns whether this task is incomplete and its deadline has passed.
+     *
+     * @return {@code true} if the task is incomplete and overdue
+     */
+    public boolean isOverdue() {
+        return !completed && deadline.isBefore(LocalDateTime.now());
+    }
+
     public EBoardMember getAssignedMember() {
         return assignedMember;
     }
