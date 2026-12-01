@@ -34,4 +34,31 @@ public class TaskTest {
         assertThrows(NullPointerException.class, () -> new Task("Prepare agenda", null, deadline));
         assertThrows(NullPointerException.class, () -> new Task("Prepare agenda", member, null));
     }
+
+    @Test
+    public void incompleteTaskPastDeadlineIsOverdue() {
+        Task task = createTaskWithDeadline(LocalDateTime.now().minusDays(1));
+
+        assertTrue(task.isOverdue());
+    }
+
+    @Test
+    public void completedTaskIsNotOverdue() {
+        Task task = createTaskWithDeadline(LocalDateTime.now().minusDays(1));
+        task.markComplete();
+
+        assertFalse(task.isOverdue());
+    }
+
+    @Test
+    public void taskWithFutureDeadlineIsNotOverdue() {
+        Task task = createTaskWithDeadline(LocalDateTime.now().plusDays(1));
+
+        assertFalse(task.isOverdue());
+    }
+
+    private Task createTaskWithDeadline(LocalDateTime deadline) {
+        EBoardMember member = new EBoardMember("Alex Johnson", "President", "alex@example.com");
+        return new Task("Reserve venue", member, deadline);
+    }
 }
