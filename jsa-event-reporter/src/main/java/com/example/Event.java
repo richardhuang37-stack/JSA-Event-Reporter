@@ -42,6 +42,20 @@ public class Event {
         return Collections.unmodifiableList(new ArrayList<>(tasks));
     }
 
+    /**
+     * Returns the percentage of this event's tasks that are complete.
+     *
+     * @return the completion percentage, or {@code 0.0} if there are no tasks
+     */
+    public double getTaskCompletionPercentage() {
+        if (tasks.isEmpty()) {
+            return 0.0;
+        }
+
+        long completedTaskCount = tasks.stream().filter(Task::isCompleted).count();
+        return completedTaskCount * 100.0 / tasks.size();
+    }
+
     public List<EBoardMember> getAttendingMembers() {
         return Collections.unmodifiableList(new ArrayList<>(attendingMembers));
     }
