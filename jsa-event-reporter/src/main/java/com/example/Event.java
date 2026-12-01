@@ -43,6 +43,24 @@ public class Event {
     }
 
     /**
+     * Returns this event's tasks assigned to the specified member.
+     *
+     * @param member the member whose tasks are requested
+     * @return matching tasks in event order
+     * @throws NullPointerException if {@code member} is {@code null}
+     */
+    public List<Task> getTasksAssignedTo(EBoardMember member) {
+        EBoardMember nonNullMember = Objects.requireNonNull(member, "member");
+        List<Task> assignedTasks = new ArrayList<>();
+        for (Task task : tasks) {
+            if (task.getAssignedMember().equals(nonNullMember)) {
+                assignedTasks.add(task);
+            }
+        }
+        return Collections.unmodifiableList(assignedTasks);
+    }
+
+    /**
      * Returns the percentage of this event's tasks that are complete.
      *
      * @return the completion percentage, or {@code 0.0} if there are no tasks
