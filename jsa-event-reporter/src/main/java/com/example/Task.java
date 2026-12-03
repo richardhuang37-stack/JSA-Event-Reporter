@@ -4,9 +4,9 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 public class Task {
-    private final String description;
-    private final EBoardMember assignedMember;
-    private final LocalDateTime deadline;
+    private String description;
+    private EBoardMember assignedMember;
+    private LocalDateTime deadline;
     private boolean completed;
 
     public Task(String description, EBoardMember assignedMember, LocalDateTime deadline) {
@@ -15,8 +15,29 @@ public class Task {
         this.deadline = Objects.requireNonNull(deadline, "deadline");
     }
 
+    /**
+     * Updates this task's details while preserving its completion status.
+     *
+     * @param description the task description
+     * @param assignedMember the assigned E-Board member
+     * @param deadline the task deadline
+     * @throws NullPointerException if any argument is {@code null}
+     */
+    public void updateDetails(String description, EBoardMember assignedMember, LocalDateTime deadline) {
+        String updatedDescription = Objects.requireNonNull(description, "description");
+        EBoardMember updatedAssignedMember = Objects.requireNonNull(assignedMember, "assignedMember");
+        LocalDateTime updatedDeadline = Objects.requireNonNull(deadline, "deadline");
+        this.description = updatedDescription;
+        this.assignedMember = updatedAssignedMember;
+        this.deadline = updatedDeadline;
+    }
+
     public void markComplete() {
         completed = true;
+    }
+
+    public void markIncomplete() {
+        completed = false;
     }
 
     public boolean isCompleted() {

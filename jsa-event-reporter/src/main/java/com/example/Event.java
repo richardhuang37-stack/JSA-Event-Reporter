@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.Objects;
 
 public class Event {
-    private final String name;
-    private final LocalDateTime dateTime;
-    private final String location;
+    private String name;
+    private LocalDateTime dateTime;
+    private String location;
     private final List<Task> tasks = new ArrayList<>();
     private final List<EBoardMember> attendingMembers = new ArrayList<>();
 
@@ -17,6 +17,23 @@ public class Event {
         this.name = Objects.requireNonNull(name, "name");
         this.dateTime = Objects.requireNonNull(dateTime, "dateTime");
         this.location = Objects.requireNonNull(location, "location");
+    }
+
+    /**
+     * Updates this event's details without changing its tasks or attendance.
+     *
+     * @param name the event name
+     * @param dateTime the event date and time
+     * @param location the event location
+     * @throws NullPointerException if any argument is {@code null}
+     */
+    public void updateDetails(String name, LocalDateTime dateTime, String location) {
+        String updatedName = Objects.requireNonNull(name, "name");
+        LocalDateTime updatedDateTime = Objects.requireNonNull(dateTime, "dateTime");
+        String updatedLocation = Objects.requireNonNull(location, "location");
+        this.name = updatedName;
+        this.dateTime = updatedDateTime;
+        this.location = updatedLocation;
     }
 
     public void addTask(Task task) {

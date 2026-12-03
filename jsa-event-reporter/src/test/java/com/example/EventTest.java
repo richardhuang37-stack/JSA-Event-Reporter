@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import org.junit.Test;
 
@@ -68,6 +69,25 @@ public class EventTest {
         event.removeTask(task);
         event.removeTask(task);
         assertEquals(0, event.getTasks().size());
+    }
+
+    @Test
+    public void updatesDetailsWithoutChangingTasksOrAttendance() {
+        LocalDateTime originalDateTime = LocalDateTime.of(2026, 12, 15, 18, 30);
+        Event event = new Event("Welcome Social", originalDateTime, "Student Union");
+        EBoardMember member = new EBoardMember("Alex Johnson", "President", "alex@example.com");
+        Task task = new Task("Reserve venue", member, originalDateTime.minusDays(2));
+        event.addTask(task);
+        event.confirmAttendance(member);
+        LocalDateTime updatedDateTime = LocalDateTime.of(2026, 12, 20, 19, 0);
+
+        event.updateDetails("Winter Social", updatedDateTime, "Community Center");
+
+        assertEquals("Winter Social", event.getName());
+        assertEquals(updatedDateTime, event.getDateTime());
+        assertEquals("Community Center", event.getLocation());
+        assertEquals(Collections.singletonList(task), event.getTasks());
+        assertEquals(Collections.singletonList(member), event.getAttendingMembers());
     }
 
     @Test
