@@ -225,6 +225,15 @@
     -fx-text-fill: #4B4B4B;
 }
 
+.save-status {
+    -fx-text-fill: #27813A;
+    -fx-font-weight: bold;
+}
+
+.save-status-error {
+    -fx-text-fill: #BC002D;
+}
+
 .dialog-pane {
     -fx-background-color: #FFFFFF;
     -fx-font-family: "Segoe UI", "Arial", sans-serif;
