@@ -1,24 +1,33 @@
 # JSA Event Reporter
 
-JSA Event Reporter is a planned Java application for helping the Japanese Student Association (JSA) executive board organize events, coordinate responsibilities, and share progress.
+JSA Event Reporter is a JavaFX desktop application for organizing Japanese Student Association (JSA) events, E-Board members, and task assignments.
 
-## Background and purpose
+## Features
 
-Communication among JSA executive board members was sometimes unclear, especially around event scheduling, task assignments, progress check-ins, and which members would attend events. This project is intended to provide a centralized place to organize that information, make responsibilities easier to follow, and support clear event reporting.
+- Create, edit, and remove events.
+- Create and edit E-Board members.
+- Add, edit, and remove assigned tasks, and toggle task completion.
+- Filter tasks by member, identify overdue tasks, and track event completion progress.
+- Automatically save and restore events, members, task assignments, attendance, deadlines, and completion states.
 
-## Planned core features
+## Run locally
 
-- Create and manage club events.
-- Manage E-Board members.
-- Assign tasks and deadlines to members.
-- Track task completion and progress.
-- Confirm which E-Board members will attend events.
-- Generate event summary reports with event details, attendance, and outstanding responsibilities.
+Requires JDK 21 or later and Maven. From the repository root, run:
 
-## Planned technologies
+```powershell
+mvn -f jsa-event-reporter\pom.xml javafx:run
+```
 
-Java, JavaFX, Maven, JUnit, PlantUML, and Git/GitHub.
+## Local data
 
-## Initial design
+The application automatically loads and saves JSON data in `.jsa-event-reporter/data.json` under its working directory. This location is outside Maven's `target` directory and is ignored by Git. Use the **Save** button to save manually.
 
-This project is at the initial design stage. The features and technologies above are planned; they have not been implemented. The initial application logic design is shown in [classes.puml](classes.puml).
+If the data file is missing, the application starts with empty records. If it is invalid or unreadable, the application leaves the file untouched and blocks saves to protect the existing data.
+
+## Build and reports
+
+Run the unit tests and generate the JaCoCo and Javadoc reports with:
+
+```powershell
+mvn -B -ntp -f jsa-event-reporter\pom.xml clean verify site
+```

@@ -1,9 +1,10 @@
 package com.example;
 
+import java.io.IOException;
+import java.net.URL;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.net.URL;
 import java.util.function.Function;
 import javafx.application.Application;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -30,11 +31,13 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
@@ -52,6 +55,7 @@ public class App extends Application {
             DateTimeFormatter.ofPattern("MMM d, yyyy h:mm a");
 
     private final EventReporter reporter = new EventReporter();
+    private final EventReporterStore store = new EventReporterStore();
     private final ObservableList<Event> events = FXCollections.observableArrayList();
     private final ObservableList<EBoardMember> members = FXCollections.observableArrayList();
     private final ObservableList<Task> tasks = FXCollections.observableArrayList();
@@ -73,12 +77,16 @@ public class App extends Application {
     private final Label eventLocationLabel = new Label();
     private final Label attendanceLabel = new Label();
     private final Label statusLabel = new Label("Add an event to get started.");
+    private final Label saveStatusLabel = new Label("All changes saved");
+    private final Button saveButton = new Button("Save");
     private final ProgressBar completionProgressBar = new ProgressBar(0);
     private final Label completionPercentageLabel = new Label("0.0%");
     private URL stylesheet;
 
     @Override
     public void start(Stage stage) {
+        loadSavedData();
+
         BorderPane root = new BorderPane();
         root.getStyleClass().add("app-root");
         root.setTop(createHeader());
@@ -116,9 +124,14 @@ public class App extends Application {
         memberFilter.setOnAction(action -> refreshDisplayedTasks());
         taskTable.getSelectionModel().selectedItemProperty().addListener(
                 (observable, previousTask, selectedTask) -> updateTaskButtons(selectedTask));
+        refreshEvents();
         refreshMembers();
         refreshMemberChoices();
-        showEvent(null);
+        if (events.isEmpty()) {
+            showEvent(null);
+        } else {
+            eventList.getSelectionModel().selectFirst();
+        }
 
         stage.setTitle("JSA Event Reporter");
         stage.setMinWidth(760);
@@ -253,11 +266,58 @@ public class App extends Application {
     }
 
     private Node createStatusBar() {
-        HBox statusBar = new HBox(statusLabel);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        saveStatusLabel.getStyleClass().add("save-status");
+        saveButton.getStyleClass().add("primary-button");
+        saveButton.setOnAction(action -> saveData());
+        saveButton.setTooltip(new Tooltip("Save the current events, tasks, and members."));
+
+        HBox statusBar = new HBox(12, statusLabel, spacer, saveStatusLabel, saveButton);
         statusBar.getStyleClass().add("status-bar");
         statusLabel.getStyleClass().add("status-text");
+        statusLabel.setMinWidth(0);
+        HBox.setHgrow(statusLabel, Priority.ALWAYS);
         statusBar.setPadding(new Insets(10, 14, 10, 14));
         return statusBar;
+    }
+
+    private void loadSavedData() {
+        try {
+            EventReporterStore.Snapshot snapshot = store.load().orElse(null);
+            if (snapshot != null) {
+                for (EBoardMember member : snapshot.getMembers()) {
+                    reporter.addMember(member);
+                }
+                for (Event event : snapshot.getEvents()) {
+                    reporter.addEvent(event);
+                }
+            }
+            updateSaveStatus("All changes saved", null);
+        } catch (IOException exception) {
+            updateSaveStatus("Saved data could not be loaded; saving is blocked.", exception);
+        }
+    }
+
+    private void saveData() {
+        try {
+            store.save(reporter);
+            updateSaveStatus("All changes saved", null);
+        } catch (IOException exception) {
+            updateSaveStatus("Save failed; see details.", exception);
+        }
+    }
+
+    private void updateSaveStatus(String message, IOException exception) {
+        saveStatusLabel.setText(message);
+        saveStatusLabel.getStyleClass().remove("save-status-error");
+        if (exception == null) {
+            saveStatusLabel.setTooltip(new Tooltip(
+                    "Data file: " + EventReporterStore.defaultDataFile()));
+        } else {
+            saveStatusLabel.getStyleClass().add("save-status-error");
+            saveStatusLabel.setTooltip(new Tooltip(exception.getMessage()));
+        }
     }
 
     private void addEvent() {
@@ -332,6 +392,7 @@ public class App extends Application {
             }
             refreshEvents();
             eventList.getSelectionModel().select(editing ? existingEvent : editedEvent);
+            saveData();
         });
     }
 
@@ -402,6 +463,7 @@ public class App extends Application {
             memberList.getSelectionModel().select(editing ? existingMember : editedMember);
             refreshSelectedEvent();
             taskTable.refresh();
+            saveData();
         });
     }
 
@@ -500,6 +562,7 @@ public class App extends Application {
                 event.addTask(editedTask);
             }
             refreshSelectedEvent();
+            saveData();
         });
     }
 
@@ -527,6 +590,7 @@ public class App extends Application {
         }
         event.removeTask(task);
         refreshSelectedEvent();
+        saveData();
     }
 
     private void toggleSelectedTaskCompletion() {
@@ -540,6 +604,7 @@ public class App extends Application {
             task.markComplete();
         }
         refreshSelectedEvent();
+        saveData();
     }
 
     private void validateEventForm(
@@ -572,6 +637,7 @@ public class App extends Application {
         } else {
             eventList.getSelectionModel().select(Math.min(selectedIndex, events.size() - 1));
         }
+        saveData();
     }
 
     private void refreshEvents() {
