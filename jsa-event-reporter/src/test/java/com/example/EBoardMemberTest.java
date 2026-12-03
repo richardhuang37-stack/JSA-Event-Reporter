@@ -16,6 +16,17 @@ public class EBoardMemberTest {
     }
 
     @Test
+    public void updatesMemberDetails() {
+        EBoardMember member = new EBoardMember("Alex Johnson", "President", "alex@example.com");
+
+        member.updateDetails("Morgan Lee", "Secretary", "morgan@example.com");
+
+        assertEquals("Morgan Lee", member.getName());
+        assertEquals("Secretary", member.getPosition());
+        assertEquals("morgan@example.com", member.getEmail());
+    }
+
+    @Test
     public void rejectsNullDetails() {
         assertThrows(NullPointerException.class,
                 () -> new EBoardMember(null, "President", "alex@example.com"));
