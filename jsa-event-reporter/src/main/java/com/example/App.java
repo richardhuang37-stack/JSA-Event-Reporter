@@ -8,6 +8,8 @@ import java.net.URL;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 import javafx.application.Application;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -23,6 +25,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
@@ -31,6 +34,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
@@ -75,6 +79,7 @@ public class App extends Application {
     private final Button completeTaskButton = new Button("Mark Complete");
     private final Button editEventButton = new Button("Edit Event");
     private final Button removeEventButton = new Button("Remove Event");
+    private final Button manageAttendanceButton = new Button("Manage Attendance");
     private final Button editMemberButton = new Button("Edit Member");
     private final Label eventNameLabel = new Label("Select an event");
     private final Label eventDateLabel = new Label();
@@ -222,8 +227,14 @@ public class App extends Application {
 
     private Node createEventDetails() {
         eventNameLabel.getStyleClass().add("event-title");
+        HBox attendanceControls = new HBox(8, attendanceLabel, manageAttendanceButton);
+        attendanceControls.setAlignment(Pos.CENTER_LEFT);
+        manageAttendanceButton.getStyleClass().add("secondary-button");
+        manageAttendanceButton.setTooltip(new Tooltip("Select which E-Board members are attending."));
+        manageAttendanceButton.setDisable(true);
+        manageAttendanceButton.setOnAction(action -> manageSelectedEventAttendance());
         VBox eventInformation = new VBox(6,
-                eventNameLabel, eventDateLabel, eventLocationLabel, attendanceLabel);
+                eventNameLabel, eventDateLabel, eventLocationLabel, attendanceControls);
         eventInformation.getStyleClass().add("event-information");
 
         memberFilter.setPromptText("Filter tasks by member");
@@ -350,6 +361,66 @@ public class App extends Application {
         if (selectedEvent != null) {
             showEventDialog(selectedEvent);
         }
+    }
+
+    private void manageSelectedEventAttendance() {
+        Event event = eventList.getSelectionModel().getSelectedItem();
+        if (event == null) {
+            return;
+        }
+
+        List<EBoardMember> eventMembers = reporter.getMembers();
+        List<CheckBox> memberCheckboxes = new ArrayList<>();
+        VBox memberOptions = new VBox(8);
+        memberOptions.setPadding(new Insets(8));
+        for (EBoardMember member : eventMembers) {
+            CheckBox memberCheckbox =
+                    new CheckBox(member.getName() + " (" + member.getPosition() + ")");
+            memberCheckbox.setSelected(event.getAttendingMembers().contains(member));
+            memberCheckbox.setMaxWidth(Double.MAX_VALUE);
+            memberCheckboxes.add(memberCheckbox);
+            memberOptions.getChildren().add(memberCheckbox);
+        }
+        if (eventMembers.isEmpty()) {
+            memberOptions.getChildren().add(new Label("No E-Board members available."));
+        }
+        memberOptions.getStyleClass().add("attendance-member-list");
+
+        ScrollPane memberOptionsScrollPane = new ScrollPane(memberOptions);
+        memberOptionsScrollPane.setFitToWidth(true);
+        memberOptionsScrollPane.setPrefViewportWidth(360);
+        memberOptionsScrollPane.setPrefViewportHeight(
+                Math.min(280, Math.max(80, eventMembers.size() * 36)));
+        memberOptionsScrollPane.getStyleClass().add("attendance-scroll-pane");
+
+        VBox content = new VBox(10,
+                new Label("Select the members attending " + event.getName() + ":"),
+                memberOptionsScrollPane);
+        content.getStyleClass().add("dialog-form");
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Manage Attendance");
+        dialog.setHeaderText("Choose the members attending this event.");
+        ButtonType saveAttendanceButtonType =
+                new ButtonType("Save Attendance", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(
+                saveAttendanceButtonType, ButtonType.CANCEL);
+        dialog.getDialogPane().setContent(content);
+        dialog.setResultConverter(button ->
+                button == saveAttendanceButtonType ? button : null);
+        applyDialogStyles(dialog);
+        dialog.showAndWait().ifPresent(result -> {
+            for (int index = 0; index < eventMembers.size(); index++) {
+                EBoardMember member = eventMembers.get(index);
+                if (memberCheckboxes.get(index).isSelected()) {
+                    event.confirmAttendance(member);
+                } else {
+                    event.removeAttendance(member);
+                }
+            }
+            refreshSelectedEvent();
+            saveData();
+        });
     }
 
     private void showEventDialog(Event existingEvent) {
@@ -742,6 +813,7 @@ public class App extends Application {
             eventDateLabel.setText("");
             eventLocationLabel.setText("");
             attendanceLabel.setText("");
+            manageAttendanceButton.setDisable(true);
             tasks.clear();
             memberFilter.setDisable(true);
             completionProgressBar.setProgress(0);
@@ -759,6 +831,7 @@ public class App extends Application {
         eventDateLabel.setText("Date and time: " + event.getDateTime().format(EVENT_DATE_FORMAT));
         eventLocationLabel.setText("Location: " + event.getLocation());
         attendanceLabel.setText("Attending members: " + event.getAttendingMembers().size());
+        manageAttendanceButton.setDisable(false);
         memberFilter.setDisable(false);
         editEventButton.setDisable(false);
         removeEventButton.setDisable(false);
