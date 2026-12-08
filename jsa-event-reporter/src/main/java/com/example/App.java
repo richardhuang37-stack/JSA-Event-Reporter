@@ -1,6 +1,9 @@
 package com.example;
 
+import java.awt.Desktop;
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -23,6 +26,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -173,11 +177,28 @@ public class App extends Application {
             @Override
             protected void updateItem(EBoardMember member, boolean empty) {
                 super.updateItem(member, empty);
-                setText(empty || member == null
-                        ? null : member.getName() + " (" + member.getPosition() + ")");
+                if (empty || member == null) {
+                    setGraphic(null);
+                    return;
+                }
+
+                Label details = new Label(member.getName() + " (" + member.getPosition() + ")");
+                String email = member.getEmail();
+                Node emailControl;
+                if (email == null || email.trim().isEmpty()) {
+                    Label missingEmail = new Label("Email unavailable");
+                    missingEmail.getStyleClass().add("member-email-missing");
+                    emailControl = missingEmail;
+                } else {
+                    Hyperlink emailLink = new Hyperlink(email);
+                    emailLink.getStyleClass().add("member-email-link");
+                    emailLink.setOnAction(action -> openMemberEmail(email));
+                    emailControl = emailLink;
+                }
+                setGraphic(new VBox(2, details, emailControl));
             }
         });
-        memberList.setPrefHeight(120);
+        memberList.setPrefHeight(170);
         memberList.setMinHeight(70);
         memberList.getStyleClass().add("member-list");
         Button addMemberButton = new Button("Add E-Board Member");
@@ -748,6 +769,29 @@ public class App extends Application {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Invalid Input");
         alert.setHeaderText("Review the details and try again.");
+        alert.setContentText(message);
+        applyDialogStyles(alert);
+        alert.showAndWait();
+    }
+
+    private void openMemberEmail(String email) {
+        try {
+            if (!Desktop.isDesktopSupported()
+                    || !Desktop.getDesktop().isSupported(Desktop.Action.MAIL)) {
+                showEmailError("No email application is configured on this system.");
+                return;
+            }
+            Desktop.getDesktop().mail(new URI("mailto", email.trim(), null));
+        } catch (IOException | SecurityException | UnsupportedOperationException
+                | URISyntaxException exception) {
+            showEmailError("Unable to open the default email application.");
+        }
+    }
+
+    private void showEmailError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Unable to Send Email");
+        alert.setHeaderText("The email application could not be opened.");
         alert.setContentText(message);
         applyDialogStyles(alert);
         alert.showAndWait();
