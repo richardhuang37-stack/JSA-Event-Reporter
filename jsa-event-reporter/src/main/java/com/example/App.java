@@ -51,7 +51,11 @@ import javafx.stage.Stage;
 import javafx.util.StringConverter;
 
 /**
- * JavaFX user interface for managing JSA events and viewing their tasks.
+ * JavaFX client for managing JSA events, E-Board members, attendance, and tasks.
+ *
+ * <p>Loads saved data at startup and saves changes to the local JSON file as they are made;
+ * a save control is also available. Member email addresses are clickable links to the
+ * system's default email application when supported.
  */
 public class App extends Application {
     private static final PseudoClass COMPLETED_TASK = PseudoClass.getPseudoClass("completed-task");
@@ -92,6 +96,18 @@ public class App extends Application {
     private final Label completionPercentageLabel = new Label("0.0%");
     private URL stylesheet;
 
+    /**
+     * Creates the JavaFX application.
+     */
+    public App() {
+    }
+
+    /**
+     * Builds and displays the application, loading saved reporter data first.
+     *
+     * @param stage the primary application window
+     * @throws IllegalStateException if the application stylesheet cannot be loaded
+     */
     @Override
     public void start(Stage stage) {
         loadSavedData();
@@ -961,6 +977,11 @@ public class App extends Application {
         }
     }
 
+    /**
+     * Launches the JavaFX application.
+     *
+     * @param args command-line arguments passed to JavaFX
+     */
     public static void main(String[] args) {
         launch(args);
     }
