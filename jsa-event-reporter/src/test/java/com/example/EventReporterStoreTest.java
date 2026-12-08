@@ -22,6 +22,27 @@ public class EventReporterStoreTest {
     public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
     @Test
+    public void usesDefaultDataLocationAndRejectsNullPath() {
+        Path expectedDataFile = Path.of(System.getProperty("user.dir"),
+                ".jsa-event-reporter", "data.json");
+
+        assertEquals(expectedDataFile, EventReporterStore.defaultDataFile());
+        assertThrows(NullPointerException.class, () -> new EventReporterStore(null));
+    }
+
+    @Test
+    public void roundTripsAnEmptyReporter() throws Exception {
+        Path dataFile = temporaryFolder.getRoot().toPath().resolve("empty-data.json");
+        EventReporterStore store = new EventReporterStore(dataFile);
+
+        store.save(new EventReporter());
+
+        EventReporterStore.Snapshot snapshot = store.load().get();
+        assertTrue(snapshot.getMembers().isEmpty());
+        assertTrue(snapshot.getEvents().isEmpty());
+    }
+
+    @Test
     public void roundTripsEventsMembersAttendanceTasksAndCompletion() throws Exception {
         Path dataFile = temporaryFolder.getRoot().toPath()
                 .resolve(".jsa-event-reporter").resolve("data.json");
@@ -92,5 +113,87 @@ public class EventReporterStoreTest {
 
         assertTrue(exception.getMessage().contains("left unchanged"));
         assertTrue(Files.exists(dataFile));
+    }
+
+    @Test
+    public void rejectsInvalidRootsVersionsAndIntegerFields() throws Exception {
+        assertInvalidData("", "JSON object");
+        assertInvalidData("[]", "JSON object");
+        assertInvalidData("{\"version\":2,\"members\":[],\"events\":[]}",
+                "Unsupported save file version: 2");
+        assertInvalidData("{\"members\":[],\"events\":[]}", "Expected integer field: version");
+        assertInvalidData("{\"version\":\"1\",\"members\":[],\"events\":[]}",
+                "Expected integer field: version");
+        assertInvalidData("{\"version\":2147483648,\"members\":[],\"events\":[]}",
+                "Expected integer field: version");
+    }
+
+    @Test
+    public void rejectsDuplicateMemberIdsAndNonObjectRecords() throws Exception {
+        String member = "{\"id\":0,\"name\":\"Alex\",\"position\":\"President\","
+                + "\"email\":\"alex@example.com\"}";
+        assertInvalidData(root("[" + member + "," + member + "]", "[]"),
+                "Duplicate member id: 0");
+        assertInvalidData(root("[1]", "[]"), "JSON object for member");
+        assertInvalidData(root("[]", "[1]"), "JSON object for event");
+    }
+
+    @Test
+    public void rejectsMissingOrWrongTextFieldsAndInvalidDateTimes() throws Exception {
+        assertInvalidData(root("[{\"id\":0,\"position\":\"President\","
+                + "\"email\":\"alex@example.com\"}]", "[]"), "Expected text field: name");
+        assertInvalidData(root("[{\"id\":0,\"name\":7,\"position\":\"President\","
+                + "\"email\":\"alex@example.com\"}]", "[]"), "Expected text field: name");
+        assertInvalidData(root("[]", "[{\"name\":\"Social\",\"dateTime\":\"tomorrow\","
+                + "\"location\":\"Student Union\",\"attendingMemberIds\":[],\"tasks\":[]}]"),
+                "Invalid date/time field: dateTime");
+    }
+
+    @Test
+    public void rejectsInvalidArraysAndTaskCompletionFields() throws Exception {
+        String member = "{\"id\":0,\"name\":\"Alex\",\"position\":\"President\","
+                + "\"email\":\"alex@example.com\"}";
+        assertInvalidData("{\"version\":1,\"members\":{},\"events\":[]}",
+                "Expected array field: members");
+        assertInvalidData(root("[]", "[{\"name\":\"Social\","
+                + "\"dateTime\":\"2026-12-20T18:30\",\"location\":\"Student Union\","
+                + "\"attendingMemberIds\":\"none\",\"tasks\":[]}]"),
+                "Expected array field: attendingMemberIds");
+        assertInvalidData(root("[" + member + "]", "[{\"name\":\"Social\","
+                + "\"dateTime\":\"2026-12-20T18:30\",\"location\":\"Student Union\","
+                + "\"attendingMemberIds\":[],\"tasks\":[{\"description\":\"Plan\","
+                + "\"assignedMemberId\":0,\"deadline\":\"2026-12-19T18:30\","
+                + "\"completed\":\"false\"}]}]"), "Expected boolean field: completed");
+        assertInvalidData(root("[]", "[{\"name\":\"Social\","
+                + "\"dateTime\":\"2026-12-20T18:30\",\"location\":\"Student Union\","
+                + "\"attendingMemberIds\":[]}]"), "Expected array field: tasks");
+    }
+
+    @Test
+    public void rejectsTasksAssignedToUnknownMembers() throws Exception {
+        String member = "{\"id\":0,\"name\":\"Alex\",\"position\":\"President\","
+                + "\"email\":\"alex@example.com\"}";
+        String event = "{\"name\":\"Social\",\"dateTime\":\"2026-12-20T18:30\","
+                + "\"location\":\"Student Union\",\"attendingMemberIds\":[],"
+                + "\"tasks\":[{\"description\":\"Plan\",\"assignedMemberId\":7,"
+                + "\"deadline\":\"2026-12-19T18:30\",\"completed\":false}]}";
+
+        assertInvalidData(root("[" + member + "]", "[" + event + "]"),
+                "Unknown E-Board member id: 7");
+    }
+
+    private void assertInvalidData(String json, String expectedCauseMessage) throws IOException {
+        Path dataFile = temporaryFolder.newFile().toPath();
+        Files.write(dataFile, json.getBytes(StandardCharsets.UTF_8));
+
+        IOException exception = assertThrows(IOException.class,
+                () -> new EventReporterStore(dataFile).load());
+
+        assertTrue(exception.getMessage().contains("left unchanged"));
+        assertTrue(exception.getCause().getMessage().contains(expectedCauseMessage));
+    }
+
+    private String root(String members, String events) {
+        return "{\"version\":1,\"members\":" + members + ",\"events\":" + events + "}";
     }
 }
