@@ -130,6 +130,20 @@
     -fx-font-style: italic;
 }
 
+.attendance-scroll-pane {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E8D8DC;
+}
+
+.attendance-member-list .check-box:selected > .box {
+    -fx-background-color: #BC002D;
+    -fx-border-color: #BC002D;
+}
+
+.attendance-member-list .check-box:selected > .box > .mark {
+    -fx-background-color: #FFFFFF;
+}
+
 .table-view {
     -fx-background-color: #FFFFFF;
     -fx-border-color: #E3E3E3;
