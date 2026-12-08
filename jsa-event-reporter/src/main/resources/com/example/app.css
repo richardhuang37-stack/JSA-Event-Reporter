@@ -114,6 +114,22 @@
     -fx-border-width: 0 0 0 3px;
 }
 
+.member-email-link {
+    -fx-text-fill: #BC002D;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-underline: true;
+}
+
+.member-email-link:hover {
+    -fx-text-fill: #8F0022;
+}
+
+.member-email-missing {
+    -fx-text-fill: #707070;
+    -fx-font-style: italic;
+}
+
 .table-view {
     -fx-background-color: #FFFFFF;
     -fx-border-color: #E3E3E3;
