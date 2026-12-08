@@ -7,6 +7,12 @@ import java.time.LocalDateTime;
  */
 public class Main {
     /**
+     * Creates the sample application entry point.
+     */
+    public Main() {
+    }
+
+    /**
      * Creates sample board members, an event, and its tasks, then reports the event.
      *
      * @param args command-line arguments (not used)

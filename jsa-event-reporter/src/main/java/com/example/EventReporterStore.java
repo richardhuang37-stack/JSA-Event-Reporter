@@ -21,7 +21,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Reads and writes JSA reporter data as a local JSON file.
+ * Persists event reporter data as versioned JSON in a local file.
  */
 public final class EventReporterStore {
     private static final int FORMAT_VERSION = 1;
@@ -30,16 +30,25 @@ public final class EventReporterStore {
     private final Path dataFile;
     private boolean writesBlocked;
 
+    /**
+     * Creates a store at {@link #defaultDataFile()}.
+     */
     public EventReporterStore() {
         this(defaultDataFile());
     }
 
+    /**
+     * Creates a store that reads and writes the specified file.
+     *
+     * @param dataFile the path of the JSON data file
+     * @throws NullPointerException if {@code dataFile} is {@code null}
+     */
     public EventReporterStore(Path dataFile) {
         this.dataFile = Objects.requireNonNull(dataFile, "dataFile").toAbsolutePath();
     }
 
     /**
-     * Returns the default save location in the application's working directory.
+     * Returns the default JSON data file in the application's working directory.
      *
      * @return the path to the local JSON data file
      */
@@ -48,7 +57,9 @@ public final class EventReporterStore {
     }
 
     /**
-     * Loads and validates saved data without modifying the save file.
+     * Loads and validates saved data without modifying the file. If no file exists, no
+     * snapshot is returned. A read or validation failure blocks subsequent saves through
+     * this store instance to protect the existing data.
      *
      * @return the saved records, or an empty optional if no save file exists
      * @throws IOException if the file is unreadable, malformed, or unsupported
@@ -68,11 +79,14 @@ public final class EventReporterStore {
     }
 
     /**
-     * Saves all reporter records. The write is staged in the same directory and then moved
-     * into place so an interrupted write does not truncate the previous save.
+     * Saves all reporter records, creating parent directories as needed. The write is staged
+     * in the same directory and then moved into place so an interrupted write does not
+     * truncate the previous save.
      *
      * @param reporter the reporter whose data should be saved
-     * @throws IOException if the file cannot be saved or existing data is invalid
+     * @throws NullPointerException if {@code reporter} is {@code null}
+     * @throws IOException if the file cannot be saved, existing data is invalid, or saving
+     *         has been blocked after a failed load
      */
     public void save(EventReporter reporter) throws IOException {
         Objects.requireNonNull(reporter, "reporter");
@@ -282,7 +296,7 @@ public final class EventReporterStore {
     }
 
     /**
-     * Immutable collection of domain records reconstructed from a save file.
+     * Immutable snapshot of members and events reconstructed from a save file.
      */
     public static final class Snapshot {
         private final List<EBoardMember> members;
@@ -297,10 +311,20 @@ public final class EventReporterStore {
             return new Snapshot(members, events);
         }
 
+        /**
+         * Returns the snapshot's unmodifiable member list.
+         *
+         * @return the loaded members in file order
+         */
         public List<EBoardMember> getMembers() {
             return members;
         }
 
+        /**
+         * Returns the snapshot's unmodifiable event list.
+         *
+         * @return the loaded events in file order
+         */
         public List<Event> getEvents() {
             return events;
         }
